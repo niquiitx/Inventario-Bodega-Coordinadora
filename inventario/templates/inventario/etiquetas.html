@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Etiquetas de Código de Barras | Bodega TI</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { margin: 0; background: #040d21; color: #f8fafc; }
+
+        .toolbar {
+            background: linear-gradient(135deg, #003580 0%, #0052b4 60%, #0072ce 100%);
+            padding: 14px 28px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        }
+        .toolbar h1 { margin: 0; font-size: 1.15rem; font-weight: 800; }
+        .toolbar-actions { display: flex; gap: 10px; align-items: center; }
+
+        .btn {
+            padding: 9px 16px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: rgba(4, 13, 33, 0.45);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-decoration: none;
+            cursor: pointer;
+        }
+        .btn-print {
+            background: #15803d;
+            border-color: #4ade80;
+        }
+        .btn:hover { filter: brightness(1.12); }
+
+        .mode-select {
+            padding: 9px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            background: #061430;
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        .sheet {
+            max-width: 1000px;
+            margin: 24px auto 40px;
+            padding: 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            color: #0f172a;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+
+        .grid.thermal {
+            grid-template-columns: 1fr;
+            max-width: 320px;
+            margin: 0 auto;
+        }
+
+        .label-card {
+            border: 1.5px dashed #94a3b8;
+            border-radius: 8px;
+            padding: 10px 10px 8px;
+            text-align: center;
+            background: #ffffff;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .label-header {
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            color: #0052b4;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 3px;
+        }
+
+        .barcode-box {
+            margin: 4px 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .barcode-box svg {
+            max-width: 100%;
+            height: auto;
+            max-height: 68px;
+        }
+
+        .label-meta {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: #1e293b;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .label-prop {
+            font-size: 0.65rem;
+            color: #475569;
+            margin-top: 2px;
+        }
+
+        @media print {
+            body { background: #ffffff; }
+            .toolbar { display: none !important; }
+            .sheet {
+                margin: 0;
+                padding: 0;
+                max-width: none;
+                box-shadow: none;
+                border-radius: 0;
+            }
+            .label-card {
+                border: 1px solid #cbd5e1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <h1>Etiquetas de Código de Barras ({{ etiquetas|length }})</h1>
+        <div class="toolbar-actions">
+            <select id="formato" class="mode-select" onchange="cambiarFormato(this.value)">
+                <option value="hoja">Hoja Carta / A4 (3 por fila)</option>
+                <option value="termica">Impresora Térmica (1 columna)</option>
+            </select>
+            <button type="button" class="btn btn-print" onclick="window.print()">Imprimir / Guardar PDF</button>
+            <a href="{% url 'inventario_lista' %}" class="btn">Volver al Inventario</a>
+        </div>
+    </div>
+
+    <div class="sheet">
+        <div id="grid-etiquetas" class="grid">
+            {% for item in etiquetas %}
+            <div class="label-card">
+                <div class="label-header">Coordinadora · Bodega TI</div>
+                <div class="barcode-box">{{ item.svg|safe }}</div>
+                <div class="label-meta">
+                    {{ item.equipo.categoria.nombre }}{% if item.equipo.marca %} · {{ item.equipo.marca.nombre }}{% endif %}
+                </div>
+                <div class="label-prop">{{ item.equipo.get_tipo_propiedad_display }}</div>
+            </div>
+            {% empty %}
+            <p style="grid-column: 1 / -1; text-align: center; color: #64748b;">
+                No hay equipos para generar etiquetas.
+            </p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <script>
+        function cambiarFormato(valor) {
+            const grid = document.getElementById('grid-etiquetas');
+            if (valor === 'termica') {
+                grid.classList.add('thermal');
+            } else {
+                grid.classList.remove('thermal');
+            }
+        }
+    </script>
+</body>
+</html>

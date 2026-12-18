@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario Bodega TI | Coordinadora</title>
+    <style>
+        :root {
+            --coord-blue-dark: #002b66;
+            --coord-blue: #0052b4;
+            --coord-blue-bright: #0072ce;
+            --coord-cyan: #00b4ff;
+            --bg-deep: #040d21;
+            --card-bg: rgba(11, 26, 56, 0.85);
+            --card-border: rgba(56, 152, 255, 0.22);
+            --text-main: #f8fafc;
+            --text-muted: #94b3d8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text-main);
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(0, 114, 206, 0.32) 0%, transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(0, 180, 255, 0.18) 0%, transparent 45%),
+                linear-gradient(180deg, #061430 0%, #030a18 100%);
+            background-attachment: fixed;
+        }
+
+        header {
+            background: linear-gradient(135deg, #003580 0%, #0052b4 55%, #0072ce 100%);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 30px rgba(0, 40, 110, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand { display: flex; align-items: center; gap: 14px; }
+        .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+        .brand-sub { font-size: 0.78rem; color: #cfe7ff; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+
+        .nav-links { display: flex; gap: 12px; align-items: center; }
+        .nav-btn {
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(4, 13, 33, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            background: #ffffff;
+            color: var(--coord-blue-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 180, 255, 0.35);
+        }
+
+        .container { max-width: 1240px; margin: 28px auto 44px; padding: 0 22px; }
+
+        /* KPIs */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: linear-gradient(145deg, rgba(14, 34, 74, 0.92), rgba(7, 19, 43, 0.92));
+            padding: 18px 22px;
+            border-radius: 14px;
+            border: 1px solid var(--card-border);
+            border-left: 5px solid var(--coord-cyan);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+        .stat-card.ok { border-left-color: #22c55e; }
+        .stat-card.out { border-left-color: #38bdf8; }
+        .stat-card.warn { border-left-color: #f59e0b; }
+        .stat-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+        .stat-num {
+            font-size: 2.1rem;
+            font-weight: 800;
+            margin-top: 4px;
+            background: linear-gradient(180deg, #ffffff 15%, #5fd0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* TARJETAS */
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 18px;
+            border: 1px solid var(--card-border);
+            margin-bottom: 26px;
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        /* FILTROS */
+        .filter-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr auto auto;
+            gap: 12px;
+            align-items: center;
+        }
+        .filter-form input, .filter-form select {
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(100, 155, 230, 0.35);
+            background: #061229;
+            color: #ffffff;
+            font-size: 0.92rem;
+            outline: none;
+        }
+        .filter-form input:focus, .filter-form select:focus {
+            border-color: var(--coord-cyan);
+            box-shadow: 0 0 0 3px rgba(0, 180, 255, 0.2);
+        }
+        .btn-primary {
+            padding: 11px 20px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--coord-blue), var(--coord-blue-bright), var(--coord-cyan));
+            color: #ffffff;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 114, 206, 0.45);
+        }
+        .btn-clear {
+            padding: 11px 16px;
+            border-radius: 10px;
+            border: 1px solid rgba(148, 179, 216, 0.35);
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+        .btn-clear:hover { color: #ffffff; border-color: #ffffff; }
+
+        /* TABLAS */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .section-title {
+            margin: 0;
+            font-size: 1.15rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before {
+            content: "";
+            width: 5px;
+            height: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--coord-cyan), var(--coord-blue));
+            box-shadow: 0 0 10px var(--coord-cyan);
+        }
+        .count-pill {
+            font-size: 0.82rem;
+            color: #7dd3fc;
+            background: rgba(0, 114, 206, 0.22);
+            border: 1px solid rgba(0, 180, 255, 0.35);
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.92rem; }
+        thead th {
+            padding: 12px 14px;
+            text-align: left;
+            color: #7dd3fc;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.76rem;
+            letter-spacing: 0.7px;
+            border-bottom: 2px solid rgba(0, 180, 255, 0.25);
+        }
+        tbody td {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(100, 155, 230, 0.14);
+            color: #e2e8f0;
+        }
+        tbody tr:hover { background: rgba(0, 114, 206, 0.14); }
+
+        .code-chip {
+            font-family: Consolas, monospace;
+            font-weight: 700;
+            color: #7dd3fc;
+            background: rgba(0, 82, 180, 0.3);
+            padding: 4px 9px;
+            border-radius: 6px;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.75rem;
+        }
+        .st-EN_BODEGA { background: rgba(22, 163, 74, 0.25); color: #86efac; border: 1px solid #22c55e; }
+        .st-ASIGNADO { background: rgba(0, 114, 206, 0.28); color: #7dd3fc; border: 1px solid #38bdf8; }
+        .st-EN_REPARACION { background: rgba(217, 119, 6, 0.25); color: #fde68a; border: 1px solid #f59e0b; }
+        .st-DE_BAJA { background: rgba(220, 38, 38, 0.25); color: #fca5a5; border: 1px solid #ef4444; }
+        .prop-PROPIO { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.35); }
+        .prop-RENTING { background: rgba(139, 92, 246, 0.22); color: #ddd6fe; border: 1px solid #a78bfa; }
+
+        .edit-link {
+            color: var(--coord-cyan);
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+        .edit-link:hover { text-decoration: underline; }
+
+        @media (max-width: 960px) {
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .filter-form { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <div>
+                <h1>Inventario General · Bodega TI</h1>
+                <div class="brand-sub">Coordinadora · Consulta y Control de Existencias</div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <a href="{% url 'inventario_etiquetas' %}?{{ request.GET.urlencode }}" class="nav-btn" style="background: #0284c7; border-color: #7dd3fc;">Imprimir Etiquetas</a>
+            <a href="{% url 'inventario_exportar_excel' %}?{{ request.GET.urlencode }}" class="nav-btn" style="background: #15803d; border-color: #4ade80;">Exportar Excel</a>
+            <a href="{% url 'inventario_dashboard' %}" class="nav-btn">Dashboard</a>
+            <a href="{% url 'kiosko_inicio' %}" class="nav-btn">Ir al Kiosko</a>
+            <a href="/admin/" class="nav-btn">Panel Admin</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">Total Equipos</div>
+                <div class="stat-num">{{ stats.total }}</div>
+            </div>
+            <div class="stat-card ok">
+                <div class="stat-label">En Bodega</div>
+                <div class="stat-num">{{ stats.en_bodega }}</div>
+            </div>
+            <div class="stat-card out">
+                <div class="stat-label">Asignados</div>
+                <div class="stat-num">{{ stats.asignados }}</div>
+            </div>
+            <div class="stat-card warn">
+                <div class="stat-label">En Reparación</div>
+                <div class="stat-num">{{ stats.reparacion }}</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <form method="get" class="filter-form">
+                <input type="text" name="q" value="{{ filtros.q }}" placeholder="Buscar por activo fijo, serial, marca o detalle...">
+                <select name="categoria">
+                    <option value="">Todas las categorías</option>
+                    {% for cat in categorias %}
+                        <option value="{{ cat.id }}" {% if filtros.categoria == cat.id|stringformat:"s" %}selected{% endif %}>{{ cat.nombre }}</option>
+                    {% endfor %}
+                </select>
+                <select name="estado">
+                    <option value="">Todos los estados</option>
+                    {% for valor, texto in estados %}
+                        <option value="{{ valor }}" {% if filtros.estado == valor %}selected{% endif %}>{{ texto }}</option>
+                    {% endfor %}
+                </select>
+                <select name="propiedad">
+                    <option value="">Propio / Renting</option>
+                    {% for valor, texto in propiedades %}
+                        <option value="{{ valor }}" {% if filtros.propiedad == valor %}selected{% endif %}>{{ texto }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn-primary">Filtrar</button>
+                <a href="{% url 'inventario_lista' %}" class="btn-clear">Limpiar</a>
+            </form>
+        </div>
+
+        <div class="card">
+            <div class="section-header">
+                <h2 class="section-title">Equipos y Activos Serializados</h2>
+                <span class="count-pill">{{ equipos|length }} resultado(s)</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Categoría</th>
+                            <th>Marca / Modelo</th>
+                            <th>Propiedad</th>
+                            <th>Estado</th>
+                            <th>Observaciones / Asociado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipos %}
+                        <tr>
+                            <td><span class="code-chip">{{ eq.codigo_identificador }}</span></td>
+                            <td><strong>{{ eq.categoria.nombre }}</strong></td>
+                            <td>{{ eq.marca.nombre|default:"—" }} {% if eq.modelo %}{{ eq.modelo }}{% endif %}</td>
+                            <td><span class="badge prop-{{ eq.tipo_propiedad }}">{{ eq.get_tipo_propiedad_display }}</span></td>
+                            <td><span class="badge st-{{ eq.estado }}">{{ eq.get_estado_display }}</span></td>
+                            <td>
+                                {% if eq.equipo_asociado %}
+                                    Repuesto de <strong>{{ eq.equipo_asociado.codigo_identificador }}</strong><br>
+                                {% endif %}
+                                {{ eq.observaciones|default:"—" }}
+                            </td>
+                            <td>
+                                <a href="{% url 'inventario_etiqueta_individual' eq.id %}" class="edit-link" style="margin-right: 10px;">Etiqueta</a>
+                                <a href="/admin/inventario/equipo/{{ eq.id }}/change/" class="edit-link">Editar</a>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" style="text-align: center; color: #94b3d8;">No se encontraron equipos con esos filtros.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        {% if consumibles %}
+        <div class="card">
+            <div class="section-header">
+                <h2 class="section-title">Consumibles y Periféricos (Por Stock)</h2>
+                <span class="count-pill">{{ consumibles|length }} artículo(s)</span>
+            </div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Artículo</th>
+                            <th>Categoría</th>
+                            <th>Stock Actual</th>
+                            <th>Stock Mínimo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in consumibles %}
+                        <tr>
+                            <td><span class="code-chip">{{ item.codigo_sku }}</span></td>
+                            <td><strong>{{ item.nombre }}</strong></td>
+                            <td>{{ item.categoria.nombre }}</td>
+                            <td><strong>{{ item.stock_actual }}</strong></td>
+                            <td>{{ item.stock_minimo }}</td>
+                            <td>
+                                {% if item.stock_actual <= item.stock_minimo %}
+                                    <span class="badge st-DE_BAJA">Stock Bajo</span>
+                                {% else %}
+                                    <span class="badge st-EN_BODEGA">Disponible</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

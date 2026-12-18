@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Bodega TI | Coordinadora</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --coord-blue-dark: #002b66;
+            --coord-blue: #0052b4;
+            --coord-blue-bright: #0072ce;
+            --coord-cyan: #00b4ff;
+            --bg-deep: #040d21;
+            --card-bg: rgba(11, 26, 56, 0.85);
+            --card-border: rgba(56, 152, 255, 0.22);
+            --text-main: #f8fafc;
+            --text-muted: #94b3d8;
+        }
+
+        * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text-main);
+            background-color: var(--bg-deep);
+            background-image:
+                radial-gradient(circle at 12% 10%, rgba(0, 114, 206, 0.32) 0%, transparent 42%),
+                radial-gradient(circle at 88% 85%, rgba(0, 180, 255, 0.18) 0%, transparent 45%),
+                linear-gradient(180deg, #061430 0%, #030a18 100%);
+            background-attachment: fixed;
+        }
+
+        header {
+            background: linear-gradient(135deg, #003580 0%, #0052b4 55%, #0072ce 100%);
+            padding: 16px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 8px 30px rgba(0, 40, 110, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+            position: sticky;
+            top: 0;
+            z-index: 20;
+        }
+
+        .brand h1 { margin: 0; font-size: 1.35rem; font-weight: 800; text-shadow: 0 2px 6px rgba(0,0,0,0.25); }
+        .brand-sub { font-size: 0.78rem; color: #cfe7ff; letter-spacing: 1px; text-transform: uppercase; font-weight: 600; }
+
+        .nav-links { display: flex; gap: 10px; align-items: center; }
+        .nav-btn {
+            color: #ffffff;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 0.9rem;
+            background: rgba(4, 13, 33, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 8px 16px;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+        .nav-btn:hover {
+            background: #ffffff;
+            color: var(--coord-blue-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(0, 180, 255, 0.35);
+        }
+
+        .container { max-width: 1260px; margin: 28px auto 44px; padding: 0 22px; }
+
+        /* KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: linear-gradient(145deg, rgba(14, 34, 74, 0.92), rgba(7, 19, 43, 0.92));
+            padding: 20px 24px;
+            border-radius: 16px;
+            border: 1px solid var(--card-border);
+            border-left: 5px solid var(--coord-cyan);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+            transition: transform 0.2s ease;
+        }
+        .kpi-card:hover { transform: translateY(-3px); }
+        .kpi-card.green { border-left-color: #22c55e; }
+        .kpi-card.purple { border-left-color: #a78bfa; }
+        .kpi-card.amber { border-left-color: #f59e0b; }
+
+        .kpi-label { font-size: 0.8rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; }
+        .kpi-num {
+            font-size: 2.25rem;
+            font-weight: 800;
+            margin: 6px 0 2px;
+            background: linear-gradient(180deg, #ffffff 15%, #5fd0ff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .kpi-sub { font-size: 0.82rem; color: #7dd3fc; font-weight: 600; }
+
+        /* GRÁFICAS */
+        .charts-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+        .charts-row-equal {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 22px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            padding: 24px;
+            border-radius: 18px;
+            border: 1px solid var(--card-border);
+            box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .section-title {
+            margin: 0 0 18px 0;
+            font-size: 1.08rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title::before {
+            content: "";
+            width: 5px;
+            height: 20px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, var(--coord-cyan), var(--coord-blue));
+            box-shadow: 0 0 10px var(--coord-cyan);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 290px;
+            width: 100%;
+        }
+
+        /* ALERTAS */
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        th {
+            text-align: left;
+            padding: 10px 12px;
+            color: #7dd3fc;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            border-bottom: 2px solid rgba(0, 180, 255, 0.22);
+        }
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid rgba(100, 155, 230, 0.14);
+            color: #e2e8f0;
+        }
+        .badge {
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .badge-warn { background: rgba(217, 119, 6, 0.25); color: #fde68a; border: 1px solid #f59e0b; }
+        .badge-danger { background: rgba(220, 38, 38, 0.25); color: #fca5a5; border: 1px solid #ef4444; }
+        .empty-ok { color: #86efac; font-weight: 600; text-align: center; padding: 20px 0; }
+
+        @media (max-width: 960px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-row, .charts-row-equal { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <h1>Dashboard Analítico · Bodega TI</h1>
+            <div class="brand-sub">Coordinadora · Indicadores y Movimientos en Tiempo Real</div>
+        </div>
+        <div class="nav-links">
+            <a href="{% url 'kiosko_inicio' %}" class="nav-btn">Ir al Kiosko</a>
+            <a href="{% url 'inventario_lista' %}" class="nav-btn">Ver Inventario</a>
+            <a href="/admin/" class="nav-btn">Panel Admin</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Equipos</div>
+                <div class="kpi-num">{{ stats.total }}</div>
+                <div class="kpi-sub">{{ stats.propios }} propios · {{ stats.renting }} renting</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-label">Disponibles en Bodega</div>
+                <div class="kpi-num">{{ stats.en_bodega }}</div>
+                <div class="kpi-sub">{{ stats.porcentaje_bodega }}% del inventario total</div>
+            </div>
+            <div class="kpi-card amber">
+                <div class="kpi-label">Asignados / Reparación</div>
+                <div class="kpi-num">{{ stats.asignados }} / {{ stats.en_reparacion }}</div>
+                <div class="kpi-sub">Fuera de stock físico</div>
+            </div>
+            <div class="kpi-card purple">
+                <div class="kpi-label">Movimientos Hoy</div>
+                <div class="kpi-num">{{ stats.mov_hoy }}</div>
+                <div class="kpi-sub">Registrados en kiosko</div>
+            </div>
+        </div>
+
+        <div class="charts-row">
+            <div class="card">
+                <h2 class="section-title">Equipos por Categoría</h2>
+                <div class="chart-container">
+                    <canvas id="chartCategorias"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="section-title">Estado Actual del Inventario</h2>
+                <div class="chart-container">
+                    <canvas id="chartEstados"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-row">
+            <div class="card">
+                <h2 class="section-title">Movimientos de los Últimos 7 Días</h2>
+                <div class="chart-container">
+                    <canvas id="chartMovimientos"></canvas>
+                </div>
+            </div>
+            <div class="card">
+                <h2 class="section-title">Propios vs. Renting</h2>
+                <div class="chart-container">
+                    <canvas id="chartPropiedad"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-row-equal">
+            <div class="card">
+                <h2 class="section-title">Alertas de Stock Bajo (Consumibles)</h2>
+                {% if consumibles_bajos %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Artículo</th>
+                            <th>Actual / Mín.</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in consumibles_bajos %}
+                        <tr>
+                            <td>{{ c.codigo_sku }}</td>
+                            <td><strong>{{ c.nombre }}</strong></td>
+                            <td><span class="badge badge-danger">{{ c.stock_actual }} / {{ c.stock_minimo }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-ok">Todos los consumibles tienen stock saludable.</div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2 class="section-title">Equipos en Reparación / Mantenimiento</h2>
+                {% if equipos_reparacion %}
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Equipo</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eq in equipos_reparacion %}
+                        <tr>
+                            <td><strong>{{ eq.codigo_identificador }}</strong></td>
+                            <td>{{ eq.categoria.nombre }} {% if eq.marca %}· {{ eq.marca.nombre }}{% endif %}</td>
+                            <td><span class="badge badge-warn">En reparación</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                {% else %}
+                <div class="empty-ok">No hay equipos pendientes de reparación.</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    {{ datos_graficas|json_script:"datos-graficas" }}
+
+    <script>
+        const datos = JSON.parse(document.getElementById('datos-graficas').textContent);
+
+        Chart.defaults.color = '#cbd5e1';
+        Chart.defaults.borderColor = 'rgba(100, 155, 230, 0.16)';
+        Chart.defaults.font.family = "'Segoe UI', system-ui, sans-serif";
+
+        // 1. Gráfica de barras por categoría
+        new Chart(document.getElementById('chartCategorias'), {
+            type: 'bar',
+            data: {
+                labels: datos.categorias.labels,
+                datasets: [{
+                    label: 'Cantidad de equipos',
+                    data: datos.categorias.values,
+                    backgroundColor: 'rgba(0, 180, 255, 0.75)',
+                    borderColor: '#00b4ff',
+                    borderWidth: 1.5,
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+            }
+        });
+
+        // 2. Gráfica de dona por estado
+        new Chart(document.getElementById('chartEstados'), {
+            type: 'doughnut',
+            data: {
+                labels: datos.estados.labels,
+                datasets: [{
+                    data: datos.estados.values,
+                    backgroundColor: ['#22c55e', '#0072ce', '#f59e0b', '#ef4444'],
+                    borderColor: '#061430',
+                    borderWidth: 3,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '62%',
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 14 } }
+                }
+            }
+        });
+
+        // 3. Gráfica de movimientos últimos 7 días
+        new Chart(document.getElementById('chartMovimientos'), {
+            type: 'bar',
+            data: {
+                labels: datos.movimientos.labels,
+                datasets: [
+                    {
+                        label: 'Entradas',
+                        data: datos.movimientos.entradas,
+                        backgroundColor: 'rgba(34, 197, 94, 0.8)',
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Salidas',
+                        data: datos.movimientos.salidas,
+                        backgroundColor: 'rgba(239, 68, 68, 0.8)',
+                        borderRadius: 6,
+                    },
+                    {
+                        label: 'Mantenimiento',
+                        data: datos.movimientos.mantenimiento,
+                        backgroundColor: 'rgba(245, 158, 11, 0.8)',
+                        borderRadius: 6,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'top' }
+                },
+                scales: {
+                    y: { beginAtZero: true, ticks: { precision: 0 } }
+                }
+            }
+        });
+
+        // 4. Gráfica Propios vs Renting
+        new Chart(document.getElementById('chartPropiedad'), {
+            type: 'pie',
+            data: {
+                labels: datos.propiedad.labels,
+                datasets: [{
+                    data: datos.propiedad.values,
+                    backgroundColor: ['#0072ce', '#8b5cf6'],
+                    borderColor: '#061430',
+                    borderWidth: 3,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { position: 'bottom', labels: { padding: 14 } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
